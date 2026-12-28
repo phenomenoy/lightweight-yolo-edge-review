@@ -1,57 +1,38 @@
 # Lightweight YOLO for Resource-Constrained Multimedia Systems
 
-**A Systematic Review of Compression, Deployment Failure Modes and Pipeline Co-Design**
+**Compression, Deployment Failure Modes and Pipeline Co-Design**
 
-Manuscript (in preparation / under review).
+A structured narrative review by Xianshen Hu (Hunan University of Technology and Business). Manuscript prepared for submission to *Signal, Image and Video Processing* (Springer). Status: final manuscript ready, submission pending the publisher's submission system recovery. Not yet under review; no results are claimed beyond what the cited literature reports.
 
 ---
 
-## What this review is about
+## Background and motivation
 
-Edge multimedia devices do not run object detection in isolation. A smart camera or a mobile analytics app runs the detector **beside** image-signal processing, a video codec, the display compositor and a radio — all sharing the same memory bandwidth and power budget.
+An edge camera may need to detect objects, encode video, and update a display within a single frame interval. On such devices the detector does not run alone: it shares memory bandwidth and power with the image signal processor, an H.264/H.265 codec, and the display compositor.
 
-In that setting, a lighter detector is only useful if its saved parameters and FLOPs actually turn into **lower end-to-end latency, less memory traffic and less power draw**. Many published compression results do not survive that translation. This review is organised around that gap.
+That changes what "lightweight" means. A detector with fewer parameters and FLOPs is only useful if the saving turns into lower end-to-end latency, less memory traffic, and stable frame rate **while the rest of the pipeline is running**. Published compression results are usually measured in isolation, so a gain on paper can disappear — or reverse — once an unsupported operator falls back to CPU, INT8 calibration fails on small objects, or the codec saturates the shared memory interface.
 
-## Contributions
+This review is organised around that gap: not another YOLO version history, but a deployment-centred account of where lightweighting works, where it silently fails, and how to test the difference.
 
-1. **A PRISMA-adapted review protocol** over an **83-study corpus**, with explicit inclusion criteria (YOLO-based, at least one quantitative metric, deployment hardware stated).
-2. **A seven-class taxonomy** organised by *intervention point* rather than by historical naming:
+## What the review does
 
-   | Class | Intervention point |
-   |---|---|
-   | I | Backbone reformulation |
-   | II | Neck / feature-pyramid changes |
-   | III | Attention and lightweight reweighting |
-   | IV | Loss-function engineering (training-time only) |
-   | V | Structured pruning and knowledge distillation |
-   | VI | Quantisation |
-   | VII | Hardware-aware neural architecture search |
+1. **Seven-class taxonomy by intervention point** — backbone reformulation; neck/feature-pyramid changes; attention and lightweight reweighting; loss-function engineering; structured pruning and distillation; quantisation; hardware-aware architecture search. Organising by where the intervention happens, rather than by method name, makes strategies comparable across YOLO generations.
+2. **Cross-application evidence synthesis** — reported results from agriculture, UAV, traffic, and industrial inspection, read alongside their deployment conditions instead of as bare accuracy numbers.
+3. **Deployment failure-mode catalogue** — six failure modes (unsupported operators, kernel-fusion blockers, INT8 calibration failure, small-object accuracy collapse, concurrent-workload interference, temporal instability), each separated into reported observation, proposed mechanism, and a diagnostic test.
+4. **Hardware-conditioned decision guide** — a selection procedure for five platform families (microcontroller, mobile CPU/NPU, Jetson-class GPU, desktop/edge server, FPGA), including a matched-comparison protocol: replay the same frames with and without the target codec workload before attributing any latency change to the detector.
 
-3. **Deployment failure modes** that can erase an apparent compression gain — unsupported operators, dynamic memory access that blocks kernel fusion, INT8 calibration failure, accuracy collapse on small or domain-specific objects, and concurrent-workload interference.
-4. **A multimedia pipeline view**: where detector inference competes with codec and display traffic on a shared LPDDR bus, and why standard kernels (depthwise, Ghost-style) are usually easier to deploy than dynamic attention.
+## Method, stated plainly
 
-## Practical recommendation
+This is a **structured narrative review**, not a systematic review. It provides representative coverage of 79 cited works and does not claim exhaustiveness; no complete screening log was kept, and no PRISMA flow numbers are reported. Figure 2's high/medium/low ratings are author synthesis against an FP32 YOLOv8n reference, not measurements, and are labelled as such in the text, caption, and limitations.
 
-The most defensible workflow starts from the **target platform**, not from the newest YOLO release:
+Claims about codec concurrency and viewing experience are presented as conditional engineering inferences or hypotheses to test, because direct YOLO-plus-codec experiments in the cited literature are scarce. The review says so where it matters.
 
-- sub-1 MB SRAM → depthwise separable convolution + pruning + quantisation-aware training
-- shared LPDDR bottleneck → Ghost / ECA style ops + quantisation-aware training
-- GPU-class edge → BiFPN, NMS-free variants
-- mobile CPU / NPU → standard operators, ONNX path
+## Materials
 
-and validate against a **concurrent codec workload** before reporting production FPS.
+- `manuscript.tex` / `manuscript.pdf` — final two-column manuscript (10 pages including references), Springer Nature `sn-jnl` template
+- `Fig1.pdf`–`Fig4.pdf` — taxonomy overview, rating matrix, pipeline diagram, platform selection branches
+- 79 references, each verified against publisher records; DOIs given where verified
 
-## Repository contents
+## Author
 
-```
-manuscript/   the manuscript (docx + pdf)
-figures/      figures from the manuscript (PRISMA flow, strategy comparison, pipeline diagram, decision workflow)
-```
-
-## Why I wrote this
-
-My undergraduate work was on compressing a detector for privacy-region recognition. What surprised me was not that compression costs accuracy, but that *nobody could tell me beforehand how much* — the answer only came from running the full evaluation. This review was an attempt to find out whether the field already knows something about that question, and where it still does not.
-
-## Note
-
-Figures are exported from the manuscript. If you want to cite this work before publication, please contact the author.
+Xianshen Hu, Software Engineering, Hunan University of Technology and Business, Changsha, China. Research interests: efficient AI, model compression and quantisation, efficient LLM inference and deployment, data and annotation efficiency.
